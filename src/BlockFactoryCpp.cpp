@@ -70,23 +70,6 @@ namespace BlockTypeSupports::BasicCppSupport
         throw std::invalid_argument(
             "Cannot resolve signal types: block has neither input nor output ports.");
     }
-
-    std::string PortCategoryToString(PySysLinkBase::PortCategory cat)
-    {
-            using namespace PySysLinkBase;
-
-            switch (cat)
-            {
-                case PortCategory::FullySupportedSignalValue: return "FullySupportedSignalValue";
-                case PortCategory::Enumeration: return "Enumeration";
-                case PortCategory::Structure: return "Structure";
-                case PortCategory::PointerToObject: return "PointerToObject";
-                case PortCategory::OtherType: return "OtherType";
-                case PortCategory::Inherited: return "Inherited";
-                case PortCategory::Unknown: return "Unknown";
-                default: return "Invalid";
-            }
-    }
     
     std::string JoinPortTypes(const std::vector<PySysLinkBase::PortTypeMetadata>& types)
     {
@@ -98,7 +81,7 @@ namespace BlockTypeSupports::BasicCppSupport
 
             for (size_t i = 0; i < types.size(); ++i)
             {
-                oss << PortCategoryToString(types[i].category);
+                oss << PySysLinkBase::PortCategoryToString(types[i].category);
                 oss << "(";
                 if (types[i].signalValueType.has_value())
                 {
