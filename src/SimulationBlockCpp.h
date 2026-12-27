@@ -27,32 +27,33 @@ namespace BlockTypeSupports::BasicCppSupport
             
             std::vector<I> GetInputValues() const
             {
-                std::vector<I> inputValues = {};
-                for (int i = 0; i < this->inputPorts.size(); i++)
+                std::vector<I> inputValues;
+                inputValues.reserve(this->inputPorts.size());
+                for (const auto& inputPort : this->inputPorts)
                 {
-                    auto inputValue = this->inputPorts[i]->GetValue();
-                    auto inputValueSignal = inputValue->TryCastToTyped<I>();
-                    inputValues.push_back(inputValueSignal->GetPayload());
+                    inputValues.push_back(dynamic_cast<const PySysLinkBase::SignalValue<I>&>(inputPort->GetValueReference()).GetPayload());
                 }
-
                 return inputValues;
             }
 
-            void SetOutputValues(std::vector<O> outputValues)
+            void SetOutputValues(const std::vector<O>& outputValues)
             {
-                for (int i = 0; i < this->outputPorts.size(); i++)
+                for (std::size_t i = 0; i < this->outputPorts.size(); i++)
                 {
-                    std::shared_ptr<PySysLinkBase::UnknownTypeSignalValue> outputValue = this->outputPorts[i]->GetValue();
-                    auto outputValueSignal = outputValue->TryCastToTyped<O>();
-                    outputValueSignal->SetPayload(outputValues[i]);
-                    this->outputPorts[i]->SetValue(std::make_shared<PySysLinkBase::SignalValue<O>>(*outputValueSignal));
+                    this->outputPorts[i]->SetValue(std::make_shared<PySysLinkBase::SignalValue<O>>(outputValues.at(i)));
                 }
             }
-            
+
         public:
             SimulationBlockCpp(std::map<std::string, PySysLinkBase::ConfigurationValue> blockConfiguration, 
                                 std::shared_ptr<PySysLinkBase::IBlockEventsHandler> blockEventsHandler,
                                 int inputPortNumber, int outputPortNumber, bool inputsHasDirectFeedthrough) 
+                                : SimulationBlockCpp(blockConfiguration, blockEventsHandler, inputPortNumber, outputPortNumber, std::vector<bool>(inputPortNumber, inputsHasDirectFeedthrough)) {}
+
+            // One direct feedthrough value for each input
+            SimulationBlockCpp(std::map<std::string, PySysLinkBase::ConfigurationValue> blockConfiguration, 
+                                std::shared_ptr<PySysLinkBase::IBlockEventsHandler> blockEventsHandler,
+                                int inputPortNumber, int outputPortNumber, const std::vector<bool>& inputsHasDirectFeedthrough) 
                                 : ISimulationBlock(blockConfiguration, blockEventsHandler) 
             {
                 LoggerInstance::GetLogger()->debug("Creating basic simulation block cpp...");
@@ -62,7 +63,7 @@ namespace BlockTypeSupports::BasicCppSupport
                 for (int i = 0; i < inputPortNumber; i++)
                 {
                     std::shared_ptr<PySysLinkBase::UnknownTypeSignalValue> signalValue = std::make_shared<PySysLinkBase::SignalValue<I>>(PySysLinkBase::SignalValue<I>(I{}));
-                    auto inputPort = std::make_shared<PySysLinkBase::InputPort>(PySysLinkBase::InputPort(inputsHasDirectFeedthrough, signalValue));
+                    auto inputPort = std::make_shared<PySysLinkBase::InputPort>(PySysLinkBase::InputPort(inputsHasDirectFeedthrough.at(i), signalValue));
                     this->inputPorts.push_back(inputPort);
                 }
                 for (int i = 0; i < outputPortNumber; i++)
@@ -101,6 +102,16 @@ namespace BlockTypeSupports::BasicCppSupport
             }
 
             virtual std::vector<O> ComputeOutputsOfCppBlock(const std::vector<I> inputs, const std::shared_ptr<PySysLinkBase::SampleTime> sampleTime, double currentTime, bool isMinorStep=false) = 0;
+
+            void UpdateStates(const std::shared_ptr<PySysLinkBase::SampleTime> sampleTime, double currentTime) override
+            {
+                this->UpdateStatesOfCppBlock(this->GetInputValues(), sampleTime, currentTime);
+            }
+
+            // Called once for each time hit, when the outputs of all the blocks are known. The memory of the block has to
+            // be updated here, as ComputeOutputsOfCppBlock can be called with inputs that are not the final ones.
+            virtual void UpdateStatesOfCppBlock(const std::vector<I> inputs, const std::shared_ptr<PySysLinkBase::SampleTime> sampleTime, double currentTime) {}
+
 
 
             virtual bool _TryUpdateConfigurationValue(std::string keyName, PySysLinkBase::ConfigurationValue value) {return false;}
