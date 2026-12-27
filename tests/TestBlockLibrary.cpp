@@ -33,6 +33,5 @@ namespace
 
 extern "C" void RegisterBasicCppFactories(std::map<std::string, std::unique_ptr<BlockTypeSupports::BasicCppSupport::IBasicCppBlockFactory>>& registry)
 {
-    BlockTypeSupports::BasicCppSupport::LoggerInstance::SetLogger(std::make_shared<spdlog::logger>("test"));
     registry["Test"] = std::make_unique<TestFactory>();
 }

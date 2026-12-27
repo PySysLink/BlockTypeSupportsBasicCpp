@@ -1,10 +1,9 @@
 #include "BlockFactoryCpp.h"
 #include <stdexcept>
 #include "SimulationBlockCpp.h"
-#include "spdlog/spdlog.h"
 #include "BlockLibrariesPluginLoader.h"
 #include <algorithm>
-#include "LoggerInstance.h"
+#include <PySysLinkBase/Logging.h>
 #include <PySysLinkBase/PortsAndSignalValues/PortTypeMetadata.h>
 
 namespace BlockTypeSupports::BasicCppSupport
@@ -128,7 +127,7 @@ namespace BlockTypeSupports::BasicCppSupport
             );
         }
 
-        LoggerInstance::GetLogger()->debug("{} class block to create with input type {}, output type {}", blockClass, signalTypes.inputType, signalTypes.outputType);
+        PSL_LOG_DEBUG("plugin/cpp", "{} class block to create with input type {}, output type {}", blockClass, signalTypes.inputType, signalTypes.outputType);
         
         return this->CreateBlockFromRegistry(this->factoryRegistry, blockClass, blockConfiguration, blockEventsHandler, signalTypes.inputType, signalTypes.outputType, inputPortNumber, outputPortNumber);
     }  

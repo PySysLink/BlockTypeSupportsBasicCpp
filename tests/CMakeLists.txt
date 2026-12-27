@@ -9,25 +9,24 @@ set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 find_package(Eigen3 REQUIRED NO_MODULE)
-find_package(fmt REQUIRED)
-find_package(spdlog REQUIRED)
 
-set(TEST_LIBRARIES PySysLinkBase::PySysLinkBase spdlog::spdlog_header_only Eigen3::Eigen yaml-cpp fmt::fmt ${CMAKE_DL_LIBS})
+set(TEST_LIBRARIES PySysLinkBase::PySysLinkBase Eigen3::Eigen yaml-cpp ${CMAKE_DL_LIBS})
 
 # A block library, its name is the one that the loader looks for
-add_library(BlockLibrariesTestBasicCpp SHARED TestBlockLibrary.cpp ${PROJECT_SOURCE_DIR}/src/LoggerInstance.cpp)
+add_library(BlockLibrariesTestBasicCpp SHARED TestBlockLibrary.cpp)
 target_include_directories(BlockLibrariesTestBasicCpp PRIVATE ${PROJECT_SOURCE_DIR}/src ${PySysLinkBase_INCLUDE_DIRS})
 target_link_libraries(BlockLibrariesTestBasicCpp PRIVATE ${TEST_LIBRARIES})
+pysyslink_link_logging(BlockLibrariesTestBasicCpp)
 set_target_properties(BlockLibrariesTestBasicCpp PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/plugins/library)
 
 add_executable(BasicCppTests
     BasicCpp_test.cpp
     ${PROJECT_SOURCE_DIR}/src/BlockFactoryCpp.cpp
-    ${PROJECT_SOURCE_DIR}/src/LoggerInstance.cpp
 )
 target_include_directories(BasicCppTests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PySysLinkBase_INCLUDE_DIRS})
 target_compile_definitions(BasicCppTests PRIVATE TEST_PLUGINS_DIR="${CMAKE_CURRENT_BINARY_DIR}/plugins")
 target_link_libraries(BasicCppTests PRIVATE ${TEST_LIBRARIES} gtest_main)
+pysyslink_link_logging(BasicCppTests)
 add_dependencies(BasicCppTests BlockLibrariesTestBasicCpp)
 
 include(GoogleTest)

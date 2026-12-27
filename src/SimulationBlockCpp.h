@@ -10,9 +10,8 @@
 #include <PySysLinkBase/SampleTime.h>
 #include <PySysLinkBase/ISimulationBlock.h>
 #include <PySysLinkBase/IBlockEventsHandler.h>
-#include <spdlog/spdlog.h>
 
-#include "LoggerInstance.h"
+#include <PySysLinkBase/Logging.h>
 
 
 namespace BlockTypeSupports::BasicCppSupport
@@ -56,8 +55,8 @@ namespace BlockTypeSupports::BasicCppSupport
                                 int inputPortNumber, int outputPortNumber, const std::vector<bool>& inputsHasDirectFeedthrough) 
                                 : ISimulationBlock(blockConfiguration, blockEventsHandler) 
             {
-                LoggerInstance::GetLogger()->debug("Creating basic simulation block cpp...");
-                LoggerInstance::GetLogger()->debug("Input ports: {}, Output ports: {}", inputPortNumber, outputPortNumber);
+                PSL_LOG_DEBUG("plugin/cpp", "Creating basic simulation block cpp...");
+                PSL_LOG_DEBUG("plugin/cpp", "Input ports: {}, Output ports: {}", inputPortNumber, outputPortNumber);
 
            
                 for (int i = 0; i < inputPortNumber; i++)
@@ -73,8 +72,8 @@ namespace BlockTypeSupports::BasicCppSupport
                     this->outputPorts.push_back(outputPort);
                 }
 
-                LoggerInstance::GetLogger()->debug("Ports configured...");               
-                LoggerInstance::GetLogger()->debug("Basic simulation block cpp created");
+                PSL_LOG_DEBUG("plugin/cpp", "Ports configured...");               
+                PSL_LOG_DEBUG("plugin/cpp", "Basic simulation block cpp created");
             }
 
             const virtual std::shared_ptr<PySysLinkBase::SampleTime> GetSampleTime() const { return this->sampleTime; }

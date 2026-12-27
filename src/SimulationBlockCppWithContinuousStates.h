@@ -1,6 +1,7 @@
 #ifndef SRC_SIMULATION_BLOCK_CPP_WITH_CONTINUOUS_STATES
 #define SRC_SIMULATION_BLOCK_CPP_WITH_CONTINUOUS_STATES
 
+#include <PySysLinkBase/Logging.h>
 #include <PySysLinkBase/ContinuousAndOde/ISimulationBlockWithContinuousStates.h>
 #include "SimulationBlockCpp.h"
 
@@ -47,7 +48,7 @@ namespace BlockTypeSupports::BasicCppSupport
                                                     int inputPortNumber, int outputPortNumber, const std::vector<bool>& inputsHasDirectFeedthrough) 
                         : PySysLinkBase::ISimulationBlockWithContinuousStates(blockConfiguration, blockEventsHandler)
             {
-                LoggerInstance::GetLogger()->debug("Creating basic simulation block cpp with continuous states...");
+                PSL_LOG_DEBUG("plugin/cpp", "Creating basic simulation block cpp with continuous states...");
 
                 for (int i = 0; i < inputPortNumber; i++)
                 {
@@ -62,8 +63,8 @@ namespace BlockTypeSupports::BasicCppSupport
                     this->outputPorts.push_back(outputPort);
                 }
 
-                LoggerInstance::GetLogger()->debug("Ports configured...");               
-                LoggerInstance::GetLogger()->debug("Basic simulation block cpp created");
+                PSL_LOG_DEBUG("plugin/cpp", "Ports configured...");               
+                PSL_LOG_DEBUG("plugin/cpp", "Basic simulation block cpp created");
             }
 
 

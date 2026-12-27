@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 #include <dlfcn.h> // For Linux/macOS dynamic linking. Use `windows.h` for Windows.
-#include <spdlog/spdlog.h>
+#include <PySysLinkBase/Logging.h>
 #include <filesystem>
 #include <type_traits>
 #include <stdexcept>
@@ -22,27 +22,25 @@ namespace BlockTypeSupports::BasicCppSupport {
                 std::map<std::string, std::unique_ptr<IBasicCppBlockFactory>> factoryRegistry;
                 
                 for (const auto& pluginPath : this->FindSharedLibraries(pluginDirectory)) {
-                    LoggerInstance::GetLogger()->debug("Trying to load plugin: {}", pluginPath);
+                    PSL_LOG_DEBUG("plugin/cpp", "Trying to load plugin: {}", pluginPath);
 
                     void* handle = dlopen(pluginPath.c_str(), RTLD_LAZY);
                     if (!handle) {
-                        LoggerInstance::GetLogger()->error("Failed to load block library plugin: {}", pluginPath);
-                        LoggerInstance::GetLogger()->error(dlerror());
+                        PSL_LOG_WARN("plugin/cpp", "The block library {} could not be loaded, its blocks are not available: {}", pluginPath, dlerror());
                         continue;
                     }
-                    LoggerInstance::GetLogger()->debug("Handle obtained for plugin: {}", pluginPath);
+                    PSL_LOG_DEBUG("plugin/cpp", "Handle obtained for plugin: {}", pluginPath);
 
                     auto registerFunc = reinterpret_cast<void(*)(std::map<std::string, std::unique_ptr<IBasicCppBlockFactory>>&)>(dlsym(handle, "RegisterBasicCppFactories"));
-                    LoggerInstance::GetLogger()->debug("registerFunc get from plugin: {}", pluginPath);
+                    PSL_LOG_DEBUG("plugin/cpp", "registerFunc get from plugin: {}", pluginPath);
 
                     if (!registerFunc) {
-                        LoggerInstance::GetLogger()->error("Failed to find entry point in: {}", pluginPath);
-                        LoggerInstance::GetLogger()->error(dlerror());
+                        PSL_LOG_WARN("plugin/cpp", "The block library {} does not have its entry point, its blocks are not available", pluginPath);
                         dlclose(handle);
                         continue;
                     }
 
-                    LoggerInstance::GetLogger()->debug("Block library plugin loaded: {}", pluginPath);
+                    PSL_LOG_DEBUG("plugin/cpp", "Block library plugin loaded: {}", pluginPath);
                     registerFunc(factoryRegistry);
                 }
                 return factoryRegistry;
@@ -63,7 +61,7 @@ namespace BlockTypeSupports::BasicCppSupport {
                         }
                     }
                 } catch (const std::filesystem::filesystem_error& e) {
-                    LoggerInstance::GetLogger()->error("Error accessing directory: {}", e.what());
+                    PSL_LOG_WARN("plugin/cpp", "Error accessing directory: {}", e.what());
                 }
 
                 return sharedLibraries;

@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "BlockFactoryCpp.h"
-#include "LoggerInstance.h"
 #include "TestBlocks.h"
 
 using namespace PySysLinkBase;
@@ -20,11 +19,6 @@ namespace
     class BasicCpp : public testing::Test
     {
         protected:
-            void SetUp() override
-            {
-                BlockTypeSupports::BasicCppSupport::LoggerInstance::SetLogger(std::make_shared<spdlog::logger>("test"));
-            }
-
             static Configuration GetConfiguration(const std::string& blockClass, const Types& inputTypes, const Types& outputTypes)
             {
                 return {
