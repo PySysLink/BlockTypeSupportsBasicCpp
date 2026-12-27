@@ -10,7 +10,6 @@
 #include <type_traits>
 #include <stdexcept>
 #include <complex>
-#include <iostream>
 
 #include "IBasicCppBlockFactory.h"
 
@@ -23,7 +22,6 @@ namespace BlockTypeSupports::BasicCppSupport {
                 std::map<std::string, std::unique_ptr<IBasicCppBlockFactory>> factoryRegistry;
                 
                 for (const auto& pluginPath : this->FindSharedLibraries(pluginDirectory)) {
-                    std::cout << "Plugin to load: " << pluginPath << std::endl;
                     LoggerInstance::GetLogger()->debug("Trying to load plugin: {}", pluginPath);
 
                     void* handle = dlopen(pluginPath.c_str(), RTLD_LAZY);
@@ -33,11 +31,9 @@ namespace BlockTypeSupports::BasicCppSupport {
                         continue;
                     }
                     LoggerInstance::GetLogger()->debug("Handle obtained for plugin: {}", pluginPath);
-                    std::cout << "Handle obtained for plugin: " << pluginPath << std::endl;
 
                     auto registerFunc = reinterpret_cast<void(*)(std::map<std::string, std::unique_ptr<IBasicCppBlockFactory>>&)>(dlsym(handle, "RegisterBasicCppFactories"));
                     LoggerInstance::GetLogger()->debug("registerFunc get from plugin: {}", pluginPath);
-                    std::cout << "registerFunc get from plugin: " << pluginPath << std::endl;
 
                     if (!registerFunc) {
                         LoggerInstance::GetLogger()->error("Failed to find entry point in: {}", pluginPath);
@@ -45,7 +41,6 @@ namespace BlockTypeSupports::BasicCppSupport {
                         dlclose(handle);
                         continue;
                     }
-                    std::cout << "Block library plugin loaded: " << pluginPath << std::endl;
 
                     LoggerInstance::GetLogger()->debug("Block library plugin loaded: {}", pluginPath);
                     registerFunc(factoryRegistry);
