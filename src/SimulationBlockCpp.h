@@ -105,12 +105,19 @@ namespace BlockTypeSupports::BasicCppSupport
 
             virtual bool _TryUpdateConfigurationValue(std::string keyName, PySysLinkBase::ConfigurationValue value) {return false;}
 
+            const std::vector<std::pair<double, double>> GetEvents(const std::shared_ptr<PySysLinkBase::SampleTime> sampleTime, double eventTime, std::vector<double> eventTimeStates, bool includeKnownEvents=false) const override
+            {
+                return this->GetEvents(this->GetInputValues(), sampleTime, eventTime, eventTimeStates, includeKnownEvents);
+            }
+
+            // The first value of each event is a function of the inputs and states. The solver makes a step at the
+            // times when it changes sign.
             virtual const std::vector<std::pair<double, double>> GetEvents(const std::vector<I> inputs, const std::shared_ptr<PySysLinkBase::SampleTime> sampleTime, double eventTime, std::vector<double> eventTimeStates, bool includeKnownEvents=false) const
             {
                 return {};
             }
 
-            virtual const std::vector<double> GetKnownEvents(const std::shared_ptr<PySysLinkBase::SampleTime> resolvedSampleTime, double simulationStartTime, double simulationEndTime) const
+            virtual const std::vector<double> GetKnownEvents(const std::shared_ptr<PySysLinkBase::SampleTime> resolvedSampleTime, double simulationStartTime, double simulationEndTime) const override
             {
                 return {};
             }
