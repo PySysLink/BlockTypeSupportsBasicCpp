@@ -1,76 +1,30 @@
 # BlockTypeSupportsBasicCpp
 
-**BlockTypeSupportsBasicCpp** is a repository that provides support for C++ blocks within the PySysLink simulation framework. It builds on top of the core PySysLinkBase library and uses the block definitions from the BlockTypesBasicCpp repository. Additionally, it implements a plug‑in loader that dynamically loads additional block libraries (e.g. BlockLibrariesBasicBlocksBasicCpp) so that new block implementations can be added without recompiling the core system.
+Plugin of the engine of PySysLink that loads and executes the libraries of C++ blocks, such as [the basic ones](https://github.com/PySysLink/BlockLibrariesBasicBlocksBasicCpp).
 
-## Repository Relationships
+It is part of [PySysLink](https://github.com/PySysLink), an open source framework for the simulation of dynamic systems, and it is installed with [PySysLinkBaseBundle](https://github.com/PySysLink/PySysLinkBaseBundle). To use it, see the [installation](https://pysyslink.readthedocs.io/en/latest/installation.html), and [Creating blocks](https://pysyslink.readthedocs.io/en/latest/creating_blocks.html#c-block-library) to write your own library.
 
-- **PySysLinkBase**  
-  The core simulation engine. It defines the main interfaces (such as ISimulationBlock, ModelParser, etc.) and handles the simulation workflow.
+This page is for the developers of this repository.
 
-- **BlockTypesBasicCpp**  
-  Defines the fundamental interfaces and base classes for blocks implemented in C++. This repository remains independent of PySysLinkBase to keep the block definitions decoupled from the simulation engine.
+## How it works
 
-- **BlockTypeSupportsBasicCpp**  
-  Implements support for C++ block types. It depends on both PySysLinkBase and BlockTypesBasicCpp. Its key role is to serve as a plug‑in loader for block libraries and to convert block definitions (from BlockTypesBasicCpp) into fully functional simulation blocks.
+- `RegisterBlockFactories.cpp` registers the block type `BasicCpp` in the engine.
+- `BlockLibrariesPluginLoader` searches the files `libBlockLibraries*BasicCpp*.so` in the folder of the option `BasicCppSupport/libraryPluginPath` and in its subfolders, and calls the function `RegisterBasicCppFactories` of each one. The library adds its implementation of `IBasicCppBlockFactory` to the registry.
+- `BlockFactoryCpp` finds the library that has the `BlockClass` of each block, and asks it to create the block.
+- `SimulationBlockCpp` and `SimulationBlockCppWithContinuousStates` are the base classes of the blocks. They have the ports, and convert the signals to the types of C++.
 
-- **BlockLibrariesBasicBlocksBasicCpp**  
-  Contains concrete implementations of blocks (e.g. Constant, Sumator, Integrator) conforming to the BlockTypesBasicCpp interfaces. These are loaded into BlockTypeSupportsBasicCpp as plug‑ins.
+## Building and testing
 
-## Installation Order
+The simplest way is to build all the components together, with [PySysLinkBaseBundle](https://github.com/PySysLink/PySysLinkBaseBundle#building-from-the-sources). To build only this one, PySysLinkBase has to be installed:
 
-To use BlockTypeSupportsBasicCpp (and thus gain access to the full range of available block libraries), you must install the components in the following order:
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+sudo cmake --install build
+```
 
-1. **Install PySysLinkBase:**  
-   Clone and install the core simulation engine as described on its repository [PySysLinkBase](https://github.com/PySysLink/PySysLinkBase).
+## License
 
-2. **Install BlockTypesBasicCpp:**  
-   Clone and install the C++ block interface definitions:
-   ```bash
-   git clone https://github.com/PySysLink/BlockTypesBasicCpp.git
-   cd BlockTypesBasicCpp
-   mkdir build && cd build
-   cmake ..
-   make
-   sudo make install
-   ```
-
-3. **Install BlockTypeSupportsBasicCpp:**  
-   Clone and install this repository:
-   ```bash
-   git clone https://github.com/PySysLink/BlockTypeSupportsBasicCpp.git
-   cd BlockTypeSupportsBasicCpp
-   mkdir build && cd build
-   cmake ..
-   make
-   sudo make install
-   ```
-
-4. **Install Block Libraries (e.g., BlockLibrariesBasicBlocksBasicCpp):**  
-   Clone and install any desired block library:
-   ```bash
-   git clone https://github.com/PySysLink/BlockLibrariesBasicBlocksBasicCpp.git
-   cd BlockLibrariesBasicBlocksBasicCpp
-   mkdir build && cd build
-   cmake ..
-   make
-   sudo make install
-   ```
-
-## How the Plug‑in System Works
-
-BlockTypeSupportsBasicCpp provides a dynamic plug‑in mechanism to extend PySysLink with additional block libraries. Its plug‑in loader works as follows:
-
-- **Scanning:**  
-  It recursively scans a specified directory (e.g., `/usr/local/lib`) for shared libraries whose filenames match the pattern `"libBlockLibraries*BasicCpp.so"`.
-
-- **Loading:**  
-  For each shared library found, the loader uses `dlopen` to load the library into memory.
-
-- **Registration:**  
-  It then retrieves the registration functions (whose names are formed by concatenating a fixed prefix such as `"RegisterBasicCppFactories"` with a type-specific suffix—for example, `"Double"` for blocks handling `double` signals or `"Complex"` for `std::complex<double>`) using `dlsym`.  
-  These registration functions are called to populate a registry (a map from string keys to block factory instances) with new block factories.
-
-- **Usage:**  
-  Once loaded, the new block factories become part of the simulation system and allow PySysLinkBase to create and use blocks from the new block libraries without recompilation.
-
-This plug‑in architecture makes it easy to extend the simulation framework: developers can create new block libraries that adhere to the BlockTypesBasicCpp interfaces, and they simply need to compile them as shared libraries following the naming conventions. BlockTypeSupportsBasicCpp will automatically load these plug‑ins at runtime.
+[GNU General Public License, version 3](LICENSE), with the [PySysLink Plugin Exception](PLUGIN_EXCEPTION.md): the plugins that
+add blocks to PySysLink can have any license, also a proprietary one.
