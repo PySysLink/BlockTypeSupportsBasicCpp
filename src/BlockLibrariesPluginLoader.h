@@ -4,7 +4,8 @@
 #include <map>
 #include <memory>
 #include <string>
-#include <dlfcn.h> // For Linux/macOS dynamic linking. Use `windows.h` for Windows.
+#include <vector>
+#include <PySysLinkBase/DynamicLibrary.h>
 #include <PySysLinkBase/Logging.h>
 #include <filesystem>
 #include <type_traits>
@@ -24,21 +25,27 @@ namespace BlockTypeSupports::BasicCppSupport {
                 for (const auto& pluginPath : this->FindSharedLibraries(pluginDirectory)) {
                     PSL_LOG_DEBUG("plugin/cpp", "Trying to load plugin: {}", pluginPath);
 
-                    void* handle = dlopen(pluginPath.c_str(), RTLD_LAZY);
+                    void* handle = PySysLinkBase::DynamicLibrary::Open(pluginPath, PySysLinkBase::DynamicLibrary::LAZY);
                     if (!handle) {
-                        PSL_LOG_WARN("plugin/cpp", "The block library {} could not be loaded, its blocks are not available: {}", pluginPath, dlerror());
+                        PSL_LOG_WARN("plugin/cpp", "The block library {} could not be loaded, its blocks are not available: {}", pluginPath, PySysLinkBase::DynamicLibrary::GetError());
                         continue;
                     }
                     PSL_LOG_DEBUG("plugin/cpp", "Handle obtained for plugin: {}", pluginPath);
 
-                    auto registerFunc = reinterpret_cast<void(*)(std::map<std::string, std::unique_ptr<IBasicCppBlockFactory>>&)>(dlsym(handle, "RegisterBasicCppFactories"));
+                    auto registerFunc = reinterpret_cast<void(*)(std::map<std::string, std::unique_ptr<IBasicCppBlockFactory>>&)>(PySysLinkBase::DynamicLibrary::FindSymbol(handle, "RegisterBasicCppFactories"));
                     PSL_LOG_DEBUG("plugin/cpp", "registerFunc get from plugin: {}", pluginPath);
 
                     if (!registerFunc) {
                         PSL_LOG_WARN("plugin/cpp", "The block library {} does not have its entry point, its blocks are not available", pluginPath);
-                        dlclose(handle);
+                        PySysLinkBase::DynamicLibrary::Close(handle);
                         continue;
                     }
+
+#ifndef PYSYSLINK_LOGGING_DISABLED
+                    if (auto registerLogger = reinterpret_cast<void(*)(const PslLogger*)>(PySysLinkBase::DynamicLibrary::FindSymbol(handle, "RegisterBasicCppLogger"))) {
+                        registerLogger(PySysLinkBase::Logging::currentLogger);
+                    }
+#endif
 
                     PSL_LOG_DEBUG("plugin/cpp", "Block library plugin loaded: {}", pluginPath);
                     registerFunc(factoryRegistry);
@@ -55,7 +62,7 @@ namespace BlockTypeSupports::BasicCppSupport {
                     for (const auto& entry : std::filesystem::recursive_directory_iterator(searchDirectory)) {
                         if (entry.is_regular_file()) {
                             const std::string filename = entry.path().filename().string();
-                            if (filename.find("libBlockLibraries") == 0 && this->StringEndsWith(filename, ".so") && this->StringContains(filename, "BasicCpp")) {
+                            if (PySysLinkBase::DynamicLibrary::HasLibraryName(filename, "BlockLibraries") && this->StringContains(filename, "BasicCpp")) {
                                 sharedLibraries.push_back(entry.path().string());
                             }
                         }
@@ -65,11 +72,6 @@ namespace BlockTypeSupports::BasicCppSupport {
                 }
 
                 return sharedLibraries;
-            }
-
-            bool StringEndsWith(const std::string& str, const std::string& suffix) {
-                return str.size() >= suffix.size() &&
-                    str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0;
             }
 
             bool StringContains(const std::string& str, const std::string& substring) {

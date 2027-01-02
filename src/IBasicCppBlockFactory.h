@@ -6,6 +6,7 @@
 #include <map>
 #include <PySysLinkBase/ConfigurationValue.h>
 #include <PySysLinkBase/IBlockEventsHandler.h>
+#include <PySysLinkBase/Logging.h>
 #include <string>
 #include <vector>
 
@@ -19,5 +20,14 @@ namespace BlockTypeSupports::BasicCppSupport
                                                                               std::string inputDataType, std::string outputDataType, int inputPortNumber, int outputPortNumber) = 0;
    };
 }
+
+#ifndef PYSYSLINK_LOGGING_DISABLED
+// The loader gives the logger to each library with this function. In Windows it is needed, as each DLL has its own copy of the
+// variables of the headers. It is here so that the libraries do not have to define it.
+extern "C" [[gnu::used]] inline void RegisterBasicCppLogger(const PslLogger* logger)
+{
+   PySysLinkBase::Logging::SetLogger(logger);
+}
+#endif
 
 #endif /* SRC_IBASIC_CPP_BLOCK_FACTORY */

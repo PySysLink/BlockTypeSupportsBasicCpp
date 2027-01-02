@@ -7,15 +7,6 @@ include(FetchContent)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-find_package(yaml-cpp REQUIRED)
-
-add_library(yaml-cpp-static STATIC IMPORTED)
-
-set_target_properties(yaml-cpp-static PROPERTIES
-    IMPORTED_LOCATION "/usr/lib64/libyaml-cpp.a"
-    INTERFACE_INCLUDE_DIRECTORIES "/usr/include"
-)
-
 # -------------------------------------------------------------------
 # Eigen3 (system)
 # -------------------------------------------------------------------
@@ -25,9 +16,13 @@ find_package(Eigen3 REQUIRED NO_MODULE)
 target_link_libraries(BlockTypeSupportsBasicCppSupport
     PRIVATE
         PySysLinkBase::PySysLinkBase
-        yaml-cpp-static
         Eigen3::Eigen
+    INTERFACE
+        # The libraries of blocks take the functions of the engine from the program that loads them, but a DLL needs its own copy
+        $<$<PLATFORM_ID:Windows>:PySysLinkBase::PySysLinkBase>
 )
+
+pysyslink_link_yaml_cpp(BlockTypeSupportsBasicCppSupport)
 
 # The log messages
 pysyslink_link_logging(BlockTypeSupportsBasicCppSupport)
@@ -66,7 +61,4 @@ target_include_directories(BlockTypeSupportsBasicCppSupport
         $<INSTALL_INTERFACE:include>                   # Include path for the installed tree
 )
 
-target_link_options(BlockTypeSupportsBasicCppSupport PRIVATE
-    -static-libstdc++
-    -static-libgcc
-)
+pysyslink_set_link_options(BlockTypeSupportsBasicCppSupport)

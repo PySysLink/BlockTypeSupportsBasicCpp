@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 #include <string>
@@ -121,6 +122,22 @@ TEST_F(BasicCpp, BlocksOfALibrary)
     block->ComputeOutputsOfBlock(block->GetSampleTime(), 0.0);
     EXPECT_EQ(this->GetOutput(*block), 7.0);
 }
+
+#ifndef PYSYSLINK_LOGGING_DISABLED
+TEST_F(BasicCpp, LogMessagesOfALibrary)
+{
+    // The ones of the base classes of the blocks, that are compiled in the library
+    static std::vector<std::string> messages;
+    static const PslLogger logger = {PSL_LEVEL_DEBUG, [](int, const char*) { return 1; },
+        [](int, const char*, const char* message) { messages.push_back(message); }, [](const char*) {}};
+    PySysLinkBase::Logging::SetLogger(&logger);
+    this->CreateFromLibrary("Test/Accumulator", {DOUBLE}, {DOUBLE});
+    PySysLinkBase::Logging::SetLogger(nullptr);
+    EXPECT_NE(std::find(messages.begin(), messages.end(), "Basic simulation block cpp created"), messages.end());
+    // Loading it again replaces its logger, for the other tests
+    this->CreateFromLibrary("Test/Accumulator", {DOUBLE}, {DOUBLE});
+}
+#endif
 
 TEST_F(BasicCpp, TypesOfTheBlock)
 {

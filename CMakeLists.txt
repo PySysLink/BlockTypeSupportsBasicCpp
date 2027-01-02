@@ -58,7 +58,7 @@ install(TARGETS BlockTypeSupportsBasicCppSupport
     EXPORT BlockTypeSupportsBasicCppSupportTargets # Associate this target with the export
     ARCHIVE DESTINATION ${PLUGIN_INSTALL_DIR}
     LIBRARY DESTINATION ${PLUGIN_INSTALL_DIR}
-    RUNTIME DESTINATION bin
+    RUNTIME DESTINATION ${PLUGIN_INSTALL_DIR} # The DLL, in Windows
 )
 
 
@@ -106,9 +106,11 @@ install(
 
 
 # Ensure the libraries are installed correctly
-install(TARGETS BlockTypeSupportsBasicCppSupport
-        ARCHIVE DESTINATION lib
-        LIBRARY DESTINATION lib)
+if(NOT WIN32)
+    install(TARGETS BlockTypeSupportsBasicCppSupport
+            ARCHIVE DESTINATION lib
+            LIBRARY DESTINATION lib)
+endif()
 
 
 if(UNIX AND NOT APPLE) # Linux-specific
